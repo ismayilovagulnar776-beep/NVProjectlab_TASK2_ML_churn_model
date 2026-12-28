@@ -8,9 +8,8 @@ from src.features import create_features
 
 def predict_churn(customer_data, model_path=None):
     """
-    Predict churn for one customer or multiple customers.
-
-    customer_data must contain the original customer feature columns.
+    Predict churn for one or multiple customers.
+    Supports both a saved Pipeline and a model artifact dictionary.
     """
 
     project_root = Path(__file__).resolve().parent.parent
@@ -22,17 +21,24 @@ def predict_churn(customer_data, model_path=None):
             / "telco_churn_final_model.joblib"
         )
 
-    if not Path(model_path).exists():
+    model_path = Path(model_path)
+
+    if not model_path.exists():
         raise FileNotFoundError(
             "Model not found. Run python -m src.train first."
         )
 
     artifact = joblib.load(model_path)
 
-    model = artifact["model"]
-    threshold = artifact["threshold"]
+    # Support both artifact formats.
+    if isinstance(artifact, dict):
+        model = artifact["model"]
+        threshold = artifact.get("threshold", 0.5)
+    else:
+        model = artifact
+        threshold = 0.5
 
-    # Accept either a dictionary or a DataFrame.
+    # Accept dictionary or DataFrame.
     if isinstance(customer_data, dict):
         customer_data = pd.DataFrame([customer_data])
 
@@ -43,19 +49,19 @@ def predict_churn(customer_data, model_path=None):
 
     customer_data = customer_data.copy()
 
-    # Remove target and identifier if provided.
     customer_data = customer_data.drop(
         columns=["Churn", "customerID"],
         errors="ignore"
     )
 
-    # Apply the same feature engineering.
     customer_data = create_features(customer_data)
 
     probabilities = model.predict_proba(customer_data)
 
+    classifier = model.named_steps["classifier"]
+
     positive_class_index = list(
-        model.named_steps["classifier"].classes_
+        classifier.classes_
     ).index("Yes")
 
     churn_probabilities = probabilities[:, positive_class_index]
@@ -65,12 +71,10 @@ def predict_churn(customer_data, model_path=None):
         for probability in churn_probabilities
     ]
 
-    results = pd.DataFrame({
+    return pd.DataFrame({
         "Churn_Probability": churn_probabilities,
         "Predicted_Churn": predictions
     })
-
-    return results
 
 
 if __name__ == "__main__":
@@ -86,4 +90,3 @@ if __name__ == "__main__":
 
     print("Example Customer Prediction:")
     print(result)
-
