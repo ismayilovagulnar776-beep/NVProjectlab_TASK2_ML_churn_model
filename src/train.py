@@ -24,6 +24,7 @@ N_SPLITS = 5
 def train_model():
     """
     Train and tune the Logistic Regression churn model.
+    Save the trained model and training results.
     """
 
     project_root = Path(__file__).resolve().parent.parent
@@ -36,10 +37,9 @@ def train_model():
 
     # Load and prepare data.
     df = load_data()
-
     X_train, X_test, y_train, y_test = prepare_data(df)
 
-    # Build preprocessing pipeline.
+    # Build preprocessing and classification pipeline.
     preprocessor = build_preprocessing_pipeline(X_train)
 
     pipeline = Pipeline(steps=[
@@ -76,7 +76,7 @@ def train_model():
 
     best_model = grid_search.best_estimator_
 
-    # Generate out-of-fold probabilities using training data.
+    # Generate out-of-fold probabilities.
     cv_probabilities = cross_val_predict(
         best_model,
         X_train,
@@ -92,7 +92,7 @@ def train_model():
 
     y_proba_cv = cv_probabilities[:, positive_class_index]
 
-    # Select threshold that maximizes F1-score.
+    # Find the threshold that maximizes F1-score.
     precision, recall, thresholds = precision_recall_curve(
         y_train,
         y_proba_cv,
@@ -110,37 +110,40 @@ def train_model():
         thresholds[best_threshold_index]
     )
 
-    # Save model and threshold together.
+    # Save model and threshold.
     model_artifact = {
         "model": best_model,
         "threshold": optimal_threshold
     }
 
     model_path = models_dir / "telco_churn_final_model.joblib"
-
     joblib.dump(model_artifact, model_path)
 
-    # Save training information.
+    # Save training results.
     training_results = {
         "best_parameters": grid_search.best_params_,
         "best_cv_f1": float(grid_search.best_score_),
-        "optimal_threshold": optimal_threshold
+        "optimal_threshold": optimal_threshold,
+        "training_samples": int(len(X_train)),
+        "test_samples": int(len(X_test)),
+        "cv_folds": N_SPLITS
     }
 
-    metrics_path = reports_dir / "training_results.json"
+    results_path = reports_dir / "training_results.json"
 
-    with open(metrics_path, "w", encoding="utf-8") as file:
+    with open(results_path, "w", encoding="utf-8") as file:
         json.dump(training_results, file, indent=4)
 
     print("\nModel training completed!")
+    print("-------------------------")
     print("Best parameters:", grid_search.best_params_)
     print(f"Best CV F1-score: {grid_search.best_score_:.4f}")
     print(f"Optimal threshold: {optimal_threshold:.4f}")
     print("Model saved to:", model_path)
+    print("Training results saved to:", results_path)
 
     return best_model, optimal_threshold, X_test, y_test
 
 
 if __name__ == "__main__":
     train_model()
-
