@@ -26,10 +26,6 @@ N_SPLITS = 5
 
 
 def train_model():
-    """
-    Train and tune the Logistic Regression churn model.
-    Save the trained model and training results.
-    """
 
     project_root = Path(__file__).resolve().parent.parent
 
@@ -43,7 +39,7 @@ def train_model():
     df = load_data()
     X_train, X_test, y_train, y_test = prepare_data(df)
 
-    # Build preprocessing pipeline
+    # Preprocessing
     preprocessor = build_preprocessing_pipeline(X_train)
 
     pipeline = Pipeline(steps=[
@@ -54,25 +50,26 @@ def train_model():
         ))
     ])
 
-    # Stratified cross-validation
+    # Cross-validation
     cv = StratifiedKFold(
         n_splits=N_SPLITS,
         shuffle=True,
         random_state=RANDOM_STATE
     )
 
-    # Hyperparameter tuning
+    # Hyperparameter grid
     param_grid = {
         "classifier__C": [0.01, 0.1, 1, 10, 100],
         "classifier__class_weight": [None, "balanced"]
     }
 
-    # Correct F1 scorer: "Yes" is the positive class
+    # Correct F1 scorer: positive class is "Yes"
     f1_scorer = make_scorer(
         f1_score,
         pos_label="Yes"
     )
 
+    # GridSearchCV
     grid_search = GridSearchCV(
         estimator=pipeline,
         param_grid=param_grid,
@@ -87,7 +84,7 @@ def train_model():
 
     best_model = grid_search.best_estimator_
 
-    # Generate out-of-fold probabilities
+    # Out-of-fold probability predictions
     cv_probabilities = cross_val_predict(
         best_model,
         X_train,
@@ -97,14 +94,14 @@ def train_model():
         n_jobs=-1
     )
 
-    # Find probability column for the "Yes" class
+    # Get probability column for "Yes"
     positive_class_index = list(
         best_model.named_steps["classifier"].classes_
     ).index("Yes")
 
     y_proba_cv = cv_probabilities[:, positive_class_index]
 
-    # Find threshold that maximizes F1-score
+    # Find optimal threshold
     precision, recall, thresholds = precision_recall_curve(
         y_train,
         y_proba_cv,
@@ -122,7 +119,7 @@ def train_model():
         thresholds[best_threshold_index]
     )
 
-    # Save model and threshold
+    # Save model
     model_artifact = {
         "model": best_model,
         "threshold": optimal_threshold
