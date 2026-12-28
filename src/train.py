@@ -11,7 +11,11 @@ from sklearn.model_selection import (
     cross_val_predict
 )
 from sklearn.pipeline import Pipeline
-from sklearn.metrics import precision_recall_curve
+from sklearn.metrics import (
+    precision_recall_curve,
+    make_scorer,
+    f1_score
+)
 
 from src.data import load_data, prepare_data
 from src.features import build_preprocessing_pipeline
@@ -63,10 +67,16 @@ def train_model():
         "classifier__class_weight": [None, "balanced"]
     }
 
+    # F1 scorer with "Yes" as the positive class.
+    f1_scorer = make_scorer(
+        f1_score,
+        pos_label="Yes"
+    )
+
     grid_search = GridSearchCV(
         estimator=pipeline,
         param_grid=param_grid,
-        scoring="f1",
+        scoring=f1_scorer,
         cv=cv,
         n_jobs=-1,
         verbose=1
@@ -86,6 +96,7 @@ def train_model():
         n_jobs=-1
     )
 
+    # Identify the probability column for the "Yes" class.
     positive_class_index = list(
         best_model.named_steps["classifier"].classes_
     ).index("Yes")
