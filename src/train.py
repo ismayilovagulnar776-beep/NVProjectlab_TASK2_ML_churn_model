@@ -39,11 +39,11 @@ def train_model():
     models_dir.mkdir(parents=True, exist_ok=True)
     reports_dir.mkdir(parents=True, exist_ok=True)
 
-    # Load and prepare data.
+    # Load and prepare data
     df = load_data()
     X_train, X_test, y_train, y_test = prepare_data(df)
 
-    # Build preprocessing and classification pipeline.
+    # Build preprocessing pipeline
     preprocessor = build_preprocessing_pipeline(X_train)
 
     pipeline = Pipeline(steps=[
@@ -54,20 +54,20 @@ def train_model():
         ))
     ])
 
-    # Stratified cross-validation.
+    # Stratified cross-validation
     cv = StratifiedKFold(
         n_splits=N_SPLITS,
         shuffle=True,
         random_state=RANDOM_STATE
     )
 
-    # Hyperparameter tuning.
+    # Hyperparameter tuning
     param_grid = {
         "classifier__C": [0.01, 0.1, 1, 10, 100],
         "classifier__class_weight": [None, "balanced"]
     }
 
-    # F1 scorer with "Yes" as the positive class.
+    # Correct F1 scorer: "Yes" is the positive class
     f1_scorer = make_scorer(
         f1_score,
         pos_label="Yes"
@@ -79,14 +79,15 @@ def train_model():
         scoring=f1_scorer,
         cv=cv,
         n_jobs=-1,
-        verbose=1
+        verbose=1,
+        error_score="raise"
     )
 
     grid_search.fit(X_train, y_train)
 
     best_model = grid_search.best_estimator_
 
-    # Generate out-of-fold probabilities.
+    # Generate out-of-fold probabilities
     cv_probabilities = cross_val_predict(
         best_model,
         X_train,
@@ -96,14 +97,14 @@ def train_model():
         n_jobs=-1
     )
 
-    # Identify the probability column for the "Yes" class.
+    # Find probability column for the "Yes" class
     positive_class_index = list(
         best_model.named_steps["classifier"].classes_
     ).index("Yes")
 
     y_proba_cv = cv_probabilities[:, positive_class_index]
 
-    # Find the threshold that maximizes F1-score.
+    # Find threshold that maximizes F1-score
     precision, recall, thresholds = precision_recall_curve(
         y_train,
         y_proba_cv,
@@ -121,7 +122,7 @@ def train_model():
         thresholds[best_threshold_index]
     )
 
-    # Save model and threshold.
+    # Save model and threshold
     model_artifact = {
         "model": best_model,
         "threshold": optimal_threshold
@@ -130,7 +131,7 @@ def train_model():
     model_path = models_dir / "telco_churn_final_model.joblib"
     joblib.dump(model_artifact, model_path)
 
-    # Save training results.
+    # Save training results
     training_results = {
         "best_parameters": grid_search.best_params_,
         "best_cv_f1": float(grid_search.best_score_),
