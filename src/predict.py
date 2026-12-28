@@ -8,8 +8,8 @@ from src.features import create_features
 
 def predict_churn(customer_data, model_path=None):
     """
-    Predict churn for one or multiple customers.
-    Supports both a saved Pipeline and a model artifact dictionary.
+    Predict churn for one customer or multiple customers.
+    Supports both Pipeline and dictionary model artifacts.
     """
 
     project_root = Path(__file__).resolve().parent.parent
@@ -30,7 +30,7 @@ def predict_churn(customer_data, model_path=None):
 
     artifact = joblib.load(model_path)
 
-    # Support both artifact formats.
+    # Support both saved Pipeline and dictionary formats.
     if isinstance(artifact, dict):
         model = artifact["model"]
         threshold = artifact.get("threshold", 0.5)
@@ -38,7 +38,6 @@ def predict_churn(customer_data, model_path=None):
         model = artifact
         threshold = 0.5
 
-    # Accept dictionary or DataFrame.
     if isinstance(customer_data, dict):
         customer_data = pd.DataFrame([customer_data])
 
@@ -58,10 +57,8 @@ def predict_churn(customer_data, model_path=None):
 
     probabilities = model.predict_proba(customer_data)
 
-    classifier = model.named_steps["classifier"]
-
     positive_class_index = list(
-        classifier.classes_
+        model.named_steps["classifier"].classes_
     ).index("Yes")
 
     churn_probabilities = probabilities[:, positive_class_index]
@@ -71,10 +68,12 @@ def predict_churn(customer_data, model_path=None):
         for probability in churn_probabilities
     ]
 
-    return pd.DataFrame({
+    results = pd.DataFrame({
         "Churn_Probability": churn_probabilities,
         "Predicted_Churn": predictions
     })
+
+    return results
 
 
 if __name__ == "__main__":
