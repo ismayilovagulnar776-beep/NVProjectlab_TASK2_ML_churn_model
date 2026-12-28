@@ -1,4 +1,3 @@
-
 import numpy as np
 import pandas as pd
 
@@ -8,9 +7,7 @@ from sklearn.linear_model import LogisticRegression
 from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import OneHotEncoder, StandardScaler
 
-
 RANDOM_STATE = 42
-
 
 SERVICE_COLUMNS = [
     "PhoneService",
@@ -25,13 +22,10 @@ SERVICE_COLUMNS = [
 
 
 def create_features(df):
-    """
-    Create additional features used in the churn prediction project.
-    """
+    """Create additional features for churn prediction."""
 
     df = df.copy()
 
-    # Count services marked as Yes.
     available_service_columns = [
         col for col in SERVICE_COLUMNS if col in df.columns
     ]
@@ -40,7 +34,6 @@ def create_features(df):
         df[available_service_columns] == "Yes"
     ).sum(axis=1)
 
-    # Group customers by tenure.
     df["TenureGroup"] = pd.cut(
         df["tenure"],
         bins=[-1, 12, 24, 48, 72],
@@ -52,7 +45,6 @@ def create_features(df):
         ]
     )
 
-    # Average monthly spending.
     df["AverageMonthlySpend"] = (
         df["TotalCharges"] /
         df["tenure"].replace(0, np.nan)
@@ -61,18 +53,20 @@ def create_features(df):
     return df
 
 
-def build_preprocessing_pipeline(X):
-    """
-    Build numerical and categorical preprocessing pipelines.
-    """
+def build_preprocessing_pipeline(X=None):
+    """Build numerical and categorical preprocessing pipelines."""
 
-    numeric_features = X.select_dtypes(
-        include=["number"]
-    ).columns.tolist()
+    if X is None:
+        numeric_features = None
+        categorical_features = None
+    else:
+        numeric_features = X.select_dtypes(
+            include=["number"]
+        ).columns.tolist()
 
-    categorical_features = X.select_dtypes(
-        include=["object", "category", "str"]
-    ).columns.tolist()
+        categorical_features = X.select_dtypes(
+            include=["object", "category", "str"]
+        ).columns.tolist()
 
     numeric_transformer = Pipeline(steps=[
         ("imputer", SimpleImputer(strategy="median")),
@@ -84,20 +78,42 @@ def build_preprocessing_pipeline(X):
         ("encoder", OneHotEncoder(handle_unknown="ignore"))
     ])
 
-    preprocessor = ColumnTransformer(
-        transformers=[
-            ("num", numeric_transformer, numeric_features),
-            ("cat", categorical_transformer, categorical_features)
+    transformers = []
+
+    if numeric_features is not None:
+        if numeric_features:
+            transformers.append(
+                ("num", numeric_transformer, numeric_features)
+            )
+
+        if categorical_features:
+            transformers.append(
+                ("cat", categorical_transformer, categorical_features)
+            )
+
+    else:
+        from sklearn.compose import make_column_selector
+
+        transformers = [
+            (
+                "num",
+                numeric_transformer,
+                make_column_selector(dtype_include=np.number)
+            ),
+            (
+                "cat",
+                categorical_transformer,
+                make_column_selector(
+                    dtype_include=["object", "category", "str"]
+                )
+            )
         ]
-    )
 
-    return preprocessor
+    return ColumnTransformer(transformers=transformers)
 
 
-def build_model_pipeline(X):
-    """
-    Build the complete preprocessing and Logistic Regression pipeline.
-    """
+def build_model_pipeline(X=None):
+    """Build preprocessing and Logistic Regression pipeline."""
 
     preprocessor = build_preprocessing_pipeline(X)
 
@@ -112,4 +128,3 @@ def build_model_pipeline(X):
     ])
 
     return model
-
