@@ -399,7 +399,8 @@ Best CV F1-score: 0.6295
 Optimal threshold: 0.5483
 ```
 
-> 📸 **Add screenshot here:** training output
+<img width="1403" height="327" alt="image" src="https://github.com/user-attachments/assets/a01f3629-3788-4c8c-bff2-8fbc54c081e3" />
+
 
 ### Step 4: Evaluate the model
 
@@ -409,7 +410,8 @@ python -m src.evaluate
 
 This creates `metrics.json`, `predictions.csv` and `confusion_matrix.csv` in `reports/`.
 
-> 📸 **Add screenshot here:** evaluation output
+<img width="940" height="715" alt="image" src="https://github.com/user-attachments/assets/fe39728e-121c-47e0-8f26-02a298a4de55" />
+
 
 ### Step 5: Create the charts
 
@@ -417,7 +419,8 @@ This creates `metrics.json`, `predictions.csv` and `confusion_matrix.csv` in `re
 python -m src.plots
 ```
 
-> 📸 **Add screenshot here:** plots output
+<img width="817" height="87" alt="image" src="https://github.com/user-attachments/assets/2e2b3ffb-4ac2-45c9-a024-570a47ae96a4" />
+
 
 ### Step 6: Make an example prediction
 
@@ -432,7 +435,8 @@ Expected result:
 0           0.132381              No
 ```
 
-> 📸 **Add screenshot here:** prediction output
+<img width="797" height="120" alt="image" src="https://github.com/user-attachments/assets/6c2a838f-970a-40e9-80a4-e81e11b59ffb" />
+
 
 ## 19. Key Findings & Insights
 
