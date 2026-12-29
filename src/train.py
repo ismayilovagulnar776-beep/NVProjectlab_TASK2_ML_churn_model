@@ -1,5 +1,11 @@
 from pathlib import Path
 import json
+import os
+import warnings
+
+# Hide long FutureWarning messages (also in parallel worker processes)
+os.environ["PYTHONWARNINGS"] = "ignore::FutureWarning"
+warnings.filterwarnings("ignore", category=FutureWarning)
 
 import joblib
 import numpy as np
