@@ -2,13 +2,6 @@
 
 **NV ProjectLab | AI Engineer | Task 2**
 
-> 📸 **Add a cover image here**
-
-## What Is Customer Churn?
-
-Customer churn happens when a customer stops using a company's service. For a telecom company, this can mean cancelling an internet or phone contract.
-
-Keeping a customer is usually cheaper than finding a new one. If a company knows who may leave, it can contact that customer early.
 
 ## 1. Project Overview
 
@@ -383,7 +376,6 @@ Set-ExecutionPolicy -Scope Process -ExecutionPolicy RemoteSigned
 .\.venv\Scripts\Activate.ps1
 ```
 
-> 📸 **Add screenshot here:** activated `(.venv)`
 
 ### Step 2: Install the libraries
 
@@ -392,7 +384,6 @@ python -m pip install -r requirements.txt
 python -m pip install seaborn jupyter
 ```
 
-> 📸 **Add screenshot here:** installation result
 
 ### Step 3: Train the model
 
