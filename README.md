@@ -470,13 +470,13 @@ The successful test run shows:
 
 ### Local Test Result
 
-> 📸 **Add screenshot here:** all 8 tests passed
+<img width="1387" height="477" alt="image" src="https://github.com/user-attachments/assets/8f9a1776-0867-49f1-a084-af8605340141" />
 
 ### GitHub Actions
 
 The workflow in `.github/workflows/ci.yml` runs the tests with Python 3.11 when code is pushed or a pull request is opened on `main` or `master`.
 
-> 📸 **Add screenshot here:** GitHub Actions result
+
 
 ## 21. Limitations
 
